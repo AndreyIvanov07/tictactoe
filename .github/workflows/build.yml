@@ -1,0 +1,90 @@
+name: Desktop
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            arch: win64_msvc2022_64
+            package: Windows-x64
+          - os: macos-15-intel
+            arch: clang_64
+            package: macOS
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          arch: ${{ matrix.arch }}
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Configure macOS
+        if: runner.os == 'macOS'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - run: cmake --build build --config Release --parallel 3
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        run: |
+          New-Item -ItemType Directory dist
+          Copy-Item build/Release/TicTacToe.exe dist/
+          windeployqt --release --no-translations --no-compiler-runtime dist/TicTacToe.exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($file in 'TicTacToe.exe','Qt6Widgets.dll','Qt6Network.dll','Qt6Core.dll','Qt6Gui.dll','platforms/qwindows.dll') {
+            if (!(Test-Path "dist/$file")) { throw "Missing $file" }
+          }
+          Copy-Item docs/qt dist/qt -Recurse
+          Compress-Archive -Path dist/* -DestinationPath TicTacToe-Windows-x64.zip
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist/qt
+          macdeployqt build/TicTacToe.app -codesign=- -always-overwrite
+          test -x build/TicTacToe.app/Contents/MacOS/TicTacToe
+          lipo build/TicTacToe.app/Contents/MacOS/TicTacToe -verify_arch arm64 x86_64
+          test -f build/TicTacToe.app/Contents/PlugIns/platforms/libqcocoa.dylib
+          mv build/TicTacToe.app dist/
+          cp docs/qt/* dist/qt/
+          ditto -c -k dist TicTacToe-macOS.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: TicTacToe-${{ matrix.package }}
+          path: TicTacToe-${{ matrix.package }}.zip
+          if-no-files-found: error
+      - name: Publish this platform
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: TicTacToe-${{ matrix.package }}.zip
+        run: |
+          python3 -m zipfile -t "$ARCHIVE"
+          tag="$GITHUB_REF_NAME"
+          if ! gh release view "$tag" > /dev/null; then
+            if gh release create "$tag" "$ARCHIVE" --verify-tag --title "Крестики-нолики $tag" --notes-file docs/release.md; then
+              exit 0
+            fi
+            # Вторая платформа могла выпустить релиз одновременно с первой.
+            gh release view "$tag" > /dev/null
+          fi
+          gh release upload "$tag" "$ARCHIVE"

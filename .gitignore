@@ -1,0 +1,7 @@
+/build*/
+*.user*
+.DS_Store
+.vscode/
+.idea/
+config.ini
+*.log

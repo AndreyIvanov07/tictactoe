@@ -1,0 +1,11 @@
+TicTacToe uses the dynamically linked Qt 6.8.2 libraries and plugins.
+Copyright (C) The Qt Company Ltd and other contributors.
+Qt is distributed under the GNU Lesser General Public License, version 3.
+See LGPL-3 and GPL-3 in this directory. These licenses cover the Qt libraries.
+Users may replace the Qt libraries with compatible versions and reverse
+engineer the application for debugging modifications to those libraries.
+
+Qt source archives, including third-party notices and license terms:
+https://download.qt.io/archive/qt/6.8/6.8.2/submodules/
+https://download.qt.io/archive/qt/6.8/6.8.2/single/
+https://doc.qt.io/qt-6.8/licenses-used-in-qt.html
