@@ -45,36 +45,6 @@ cd tictactoe
 3. Откройте корневой `CMakeLists.txt` в Qt Creator. Выберите установленный комплект Desktop и нажмите **Configure Project**.
 4. Выберите цель `TicTacToe` и нажмите зелёную кнопку запуска.
 
-### Windows из командной строки
-
-Откройте **x64 Native Tools Command Prompt for VS 2022** в каталоге проекта. Укажите свой путь к Qt.
-
-```bat
-set "QTDIR=C:\Qt\6.8.2\msvc2022_64"
-set "PATH=%QTDIR%\bin;%PATH%"
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="%QTDIR%"
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
-build\Release\TicTacToe.exe
-```
-
-Для переноса на другой компьютер скопировать `TicTacToe.exe` в отдельную папку и выполниьт в ней `windeployqt --release TicTacToe.exe`. Перености всю папку вместе с библиотеками и подкаталогами.
-
-### macOS из терминала
-
-При установке Qt в другой каталог исправьте первую строку. Убедитесь, что команда `cmake` доступна в терминале.
-
-```sh
-export QTDIR="$HOME/Qt/6.8.2/macos"
-export PATH="$QTDIR/bin:$PATH"
-cmake -S . -B build -DCMAKE_PREFIX_PATH="$QTDIR" -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-open build/TicTacToe.app
-```
-
-Чтобы добавить библиотеки Qt внутрь приложения и собрать образ для переноса, выполните `macdeployqt build/TicTacToe.app -dmg`. Локальная сборка рассчитана на архитектуру вашего Mac. Приложение не имеет нотариального заверения Apple.
-
 ## Настройки
 
 При первом запуске программа создаёт `config.ini` по [образцу](src/config.example.ini). Откройте папку кнопкой внизу главного окна. Закройте приложение, отредактируйте файл в текстовом редакторе и запустите программу заново.
